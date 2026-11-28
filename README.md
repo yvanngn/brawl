@@ -45,6 +45,10 @@ La progression est stockée dans le navigateur (localStorage).
 - Clic droit ou E : attaque spéciale, bouton SPÉCIAL à l'écran
 - Échap : libérer la souris
 
+Sur mobile : le joystick avance, recule (haut/bas) et tourne (gauche/droite) ; glisser sur l'écran tourne plus vite.
+La visée est horizontale, avec une aide : le tir part vers l'ennemi visible, à portée, à moins de 20° du centre
+(marqueur rouge). Elle s'applique aussi aux spéciaux de tir.
+
 ## Architecture
 
 - `shared/config.js` : constantes, personnages, carte, collision (identique client et serveur)

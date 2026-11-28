@@ -3,6 +3,8 @@ import { Renderer } from './render.js';
 import {
   BRAWLERS, BRAWLER_IDS, MAX_LEVEL, MATCH_TIME, GEM_WIN, moveStep, upgradeCost, hpMul, dmgMul, dirFromAngles,
 } from '../shared/config.js';
+import { findTarget } from '../shared/aim.js';
+import { joyAxes, TURN_SPEED } from '../shared/joystick.js';
 
 const $ = (id) => document.getElementById(id);
 // Téléphone / tablette : écran tactile sans souris (on désactive la capture de souris)
@@ -266,6 +268,7 @@ function onState(s) {
   if (!G.active) return;
   lastState = s;
   renderer.sync(s);
+  trackVelocities(s);
   const me = s.players.find((p) => p.id === s.you);
   if (me) {
     G.alive = me.alive;
@@ -364,7 +367,7 @@ function bindHold(btn, onDown, onUp) {
 bindHold($('btn-attack'), () => { G.firing = true; }, () => { G.firing = false; });
 bindHold($('btn-special'), () => triggerSpecial());
 
-// Joystick de déplacement (bas à gauche), comme Brawl Stars
+// Joystick (bas à gauche) : haut/bas avancer et reculer, gauche/droite tourner
 (() => {
   const joy = $('joy'), base = $('joy-base'), knob = $('joy-knob');
   let id = null;
@@ -394,13 +397,12 @@ bindHold($('btn-special'), () => triggerSpecial());
 document.addEventListener('pointerdown', (e) => {
   if (!G.active || !TOUCH || e.pointerType === 'mouse') return;
   if (e.target.closest && e.target.closest('.hudbtn, #joy')) return;
-  G.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  G.look = { id: e.pointerId, x: e.clientX };
 });
 document.addEventListener('pointermove', (e) => {
   if (!G.look || e.pointerId !== G.look.id) return;
-  G.yaw -= (e.clientX - G.look.x) * 0.006;
-  G.pitch = clamp(G.pitch - (e.clientY - G.look.y) * 0.006, -1.3, 1.3);
-  G.look.x = e.clientX; G.look.y = e.clientY;
+  G.yaw -= (e.clientX - G.look.x) * 0.006; // horizontal seulement : pas de visée haut/bas
+  G.look.x = e.clientX;
 });
 const endLook = (e) => { if (G.look && e.pointerId === G.look.id) G.look = null; };
 document.addEventListener('pointerup', endLook);
@@ -413,13 +415,40 @@ function triggerSpecial() {
   const cfg = BRAWLERS[G.brawler];
   const sp = cfg.special;
   G.charge = 0;
-  send({ t: 'special', yaw: G.yaw, pitch: G.pitch });
+  const aim = sp.type === 'shot' ? aimAssist(sp.projSpeed || cfg.projSpeed) : null;
+  send({ t: 'special', yaw: aim ? aim.yaw : G.yaw, pitch: G.pitch });
   if (sp.type === 'dash' || sp.type === 'charge') {
     const d = dirFromAngles(G.yaw, 0);
     const len = Math.hypot(d.x, d.z) || 1;
     G.boostDir = { x: d.x / len, z: d.z / len };
     G.boostUntil = t + sp.duration;
     G.boostMul = sp.type === 'dash' ? 3 : 2.6;
+  }
+}
+
+// Tactile : ennemi accroché par l'aide à la visée (null sur ordinateur)
+function aimAssist(projSpeed) {
+  if (!TOUCH || !lastState || !G.alive) return null;
+  const me = lastState.players.find((p) => p.id === myId);
+  if (!me) return null;
+  const cfg = BRAWLERS[G.brawler];
+  const enemies = lastState.players.map((p) => ({ ...p, ...velocities.get(p.id) }));
+  return findTarget({ x: G.lx, z: G.lz, yaw: G.yaw, team: me.team }, enemies, cfg.range, projSpeed || cfg.projSpeed);
+}
+
+// Vitesse estimée de chaque joueur, pour anticiper les tirs
+const velocities = new Map();
+function trackVelocities(s) {
+  const t = now();
+  for (const p of s.players) {
+    const prev = velocities.get(p.id);
+    const dt = prev ? t - prev.t : 0;
+    let vx = 0, vz = 0;
+    if (prev && dt > 0.01 && dt < 0.3 && Math.hypot(p.x - prev.px, p.z - prev.pz) < 3) {
+      vx = prev.vx * 0.5 + ((p.x - prev.px) / dt) * 0.5;
+      vz = prev.vz * 0.5 + ((p.z - prev.pz) / dt) * 0.5;
+    }
+    velocities.set(p.id, { vx, vz, px: p.x, pz: p.z, t });
   }
 }
 
@@ -432,6 +461,7 @@ function frame(ts) {
 
   // déplacement local (prédiction) avec la même collision que le serveur
   if (G.alive && G.spawned) {
+    if (G.joy.active) G.yaw -= joyAxes(G.joy.x, G.joy.y).turn * TURN_SPEED * dt;
     let mx = 0, mz = 0;
     const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw);
     const rx = Math.cos(G.yaw), rz = -Math.sin(G.yaw);
@@ -442,9 +472,8 @@ function frame(ts) {
     const len = Math.hypot(mx, mz);
     if (len > 0) { mx /= len; mz /= len; }
     if (G.joy.active) {
-      // joystick : y vers le haut = avancer, x = droite
-      const jx = G.joy.x, jy = -G.joy.y;
-      mx += fx * jy + rx * jx; mz += fz * jy + rz * jx;
+      const j = joyAxes(G.joy.x, G.joy.y);
+      mx += fx * j.forward; mz += fz * j.forward;
       const m = Math.hypot(mx, mz);
       if (m > 1) { mx /= m; mz /= m; }
     }
@@ -459,7 +488,8 @@ function frame(ts) {
     // tir automatique tant que le bouton est maintenu
     if (G.firing && t >= G.nextShot) {
       G.nextShot = t + 1 / BRAWLERS[G.brawler].fireRate;
-      send({ t: 'fire', yaw: G.yaw, pitch: G.pitch });
+      const aim = aimAssist();
+      send({ t: 'fire', yaw: aim ? aim.yaw : G.yaw, pitch: G.pitch });
       renderer.kick();
     }
   }
@@ -470,6 +500,9 @@ function frame(ts) {
     send({ t: 'input', x: G.lx, z: G.lz, yaw: G.yaw, pitch: G.pitch });
   }
 
+  const lock = aimAssist();
+  renderer.targetId = lock ? lock.id : null;
+  $('crosshair').classList.toggle('locked', !!lock);
   renderer.setFirstPerson(G.lx, G.lz, G.yaw, G.pitch);
   renderer.render(dt);
 
@@ -488,6 +521,8 @@ function leaveGame() {
   document.body.classList.remove('in-game');
   G.firing = false;
   G.keys.clear();
+  velocities.clear();
+  lastState = null;
   if (document.pointerLockElement) document.exitPointerLock();
   if (renderer) renderer.reset();
   $('game').classList.remove('active');

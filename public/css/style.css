@@ -67,7 +67,7 @@ button.big { width: 100%; padding: 15px; font-size: 16px; margin-top: 10px; }
 .team-b { border-right: 5px solid #ff4d4d; }
 .team-name { font-size: 13px; }
 .gem-bar { width: 150px; height: 14px; background: rgba(255,255,255,.15); border-radius: 7px; overflow: hidden; }
-.gem-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffe066, #ffb300); transition: width .2s; }
+.gem-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f3a0ff, #9c27e8); transition: width .2s; }
 .cd { color: #ffd54a; font-size: 14px; min-width: 40px; }
 #killfeed { position: fixed; top: 80px; right: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 #killfeed div { background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 8px; font-size: 13px; animation: fade 4s forwards; }
@@ -129,15 +129,15 @@ body.touch.in-game #joy { display: block; }
   body.touch #rotate { display: flex; }
   body.touch .screen.active { visibility: hidden; }
 }
-/* crosshair inutile sur tactile (on regarde en glissant) */
-body.touch #crosshair, body.touch #hitmarker { display: none; }
+/* tactile : le viseur devient rouge quand l'aide à la visée accroche un ennemi */
+#crosshair.locked { background: #ff2d2d; transform: scale(1.8); }
 /* sur tactile, la barre de vie se place à droite du joystick */
 body.touch #hud-bottom .hpbox { margin-left: 196px; }
 
 /* ===== Gemmes personnelles (bien visibles) ===== */
-.gembox { position: fixed; top: 64px; left: 12px; z-index: 6; display: flex; align-items: center; gap: 8px; background: rgba(40,28,0,.7); border: 2px solid #ffd54a; border-radius: 14px; padding: 6px 14px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
-.gem-ico { width: 26px; height: 26px; background: linear-gradient(135deg, #fff6a8, #ffb300); clip-path: polygon(50% 0, 100% 35%, 80% 100%, 20% 100%, 0 35%); filter: drop-shadow(0 0 6px #ffd54a); }
-.gem-lbl { font-size: 13px; color: #ffe9a0; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
-.gem-count { font-size: 34px; font-weight: 900; color: #ffd54a; text-shadow: 0 2px 0 #7a4b00, 0 0 12px rgba(255,213,74,.6); min-width: 48px; text-align: right; }
+.gembox { position: fixed; top: 64px; left: 12px; z-index: 6; display: flex; align-items: center; gap: 8px; background: rgba(36,6,54,.75); border: 2px solid #e27bff; border-radius: 14px; padding: 6px 14px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.gem-ico { width: 26px; height: 26px; background: linear-gradient(135deg, #ffc2ff, #8a1fd6); clip-path: polygon(22% 0, 78% 0, 100% 34%, 50% 100%, 0 34%); filter: drop-shadow(0 0 6px #e27bff); }
+.gem-lbl { font-size: 13px; color: #f4cfff; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.gem-count { font-size: 34px; font-weight: 900; color: #e27bff; text-shadow: 0 2px 0 #4a0a70, 0 0 12px rgba(226,123,255,.6); min-width: 48px; text-align: right; }
 #sp-pct { font-weight: 800; }
 body.touch .gembox { top: 58px; left: 10px; transform: scale(.9); transform-origin: top left; }
