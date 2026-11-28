@@ -235,13 +235,13 @@ const G = {
   active: false, spawned: false, lx: 0, lz: 0, yaw: 0, pitch: 0,
   keys: new Set(), joy: { x: 0, y: 0, active: false }, look: null, firing: false, nextShot: 0, lastSend: 0,
   boostUntil: 0, boostDir: null, boostMul: 1,
-  brawler: 'colto', alive: false, hp: 1, maxHp: 1, respawnIn: 0, specialReadyAt: 0, specialDur: 0,
-  specialCd: 1, hit: 0,
+  brawler: 'colto', alive: false, hp: 1, maxHp: 1, respawnIn: 0, charge: 0, specialDur: 0, hit: 0,
 };
 
 function startMatch() {
   inMatch = true;
   if (!renderer) renderer = new Renderer($('scene'));
+  renderer.localId = myId;
   renderer.reset();
   G.spawned = false;
   G.active = true;
@@ -249,13 +249,11 @@ function startMatch() {
   G.brawler = profile.selected;
   renderer.setWeaponColor(G.brawler);
   const cfg = BRAWLERS[G.brawler];
-  G.specialCd = cfg.special.cooldown;
   G.specialDur = cfg.special.duration || 0;
   $('sp-name').textContent = cfg.special.name;
   $('game').classList.add('active');
   show('game');
   $('game').classList.add('active');
-  if (!TOUCH) $('click-play').classList.remove('hidden');
   $('result').classList.remove('active');
   $('killfeed').innerHTML = '';
   requestLastFrame = performance.now();
@@ -272,7 +270,8 @@ function onState(s) {
   if (me) {
     G.alive = me.alive;
     G.hp = me.hp; G.maxHp = me.maxHp; G.respawnIn = me.respawnIn;
-    G.specialReadyAt = now() + me.specialIn;
+    G.charge = me.charge;
+    $('my-gems').textContent = me.carried;
     G.brawler = me.brawler;
     if (!G.spawned && me.alive) {
       G.lx = me.x; G.lz = me.z; G.yaw = me.yaw; G.spawned = true;
@@ -348,12 +347,11 @@ document.addEventListener('mousemove', (e) => {
   G.pitch = clamp(G.pitch - e.movementY * 0.0022, -1.3, 1.3);
 });
 document.addEventListener('pointerlockchange', () => {
-  $('click-play').classList.toggle('hidden', document.pointerLockElement === $('scene') || !G.active);
+  // pas d'avertissement souris sur ordinateur : le clic reprend la souris sans message
 });
 function requestLock() {
   try { $('scene').requestPointerLock(); } catch { /* ignoré */ }
 }
-$('click-play').onclick = requestLock;
 
 // Boutons à l'écran (souris libre ou tactile)
 function bindHold(btn, onDown, onUp) {
@@ -411,10 +409,10 @@ document.addEventListener('pointercancel', endLook);
 function triggerSpecial() {
   if (!G.active || !G.alive) return;
   const t = now();
-  if (t < G.specialReadyAt) return;
+  if (G.charge < 100) return; // jauge pleine
   const cfg = BRAWLERS[G.brawler];
   const sp = cfg.special;
-  G.specialReadyAt = t + sp.cooldown;
+  G.charge = 0;
   send({ t: 'special', yaw: G.yaw, pitch: G.pitch });
   if (sp.type === 'dash' || sp.type === 'charge') {
     const d = dirFromAngles(G.yaw, 0);
@@ -476,9 +474,10 @@ function frame(ts) {
   renderer.render(dt);
 
   // HUD spécial et réapparition
-  const cd = clamp(1 - (G.specialReadyAt - t) / G.specialCd, 0, 1);
-  $('sp-fill').style.height = `${(1 - cd) * 100}%`;
-  $('btn-special').disabled = cd < 1;
+  const pct = clamp(G.charge / 100, 0, 1);
+  $('sp-fill').style.height = `${(1 - pct) * 100}%`;
+  $('sp-pct').textContent = pct >= 1 ? 'PRÊT' : `${Math.floor(G.charge)} %`;
+  $('btn-special').disabled = pct < 1;
   $('respawn').classList.toggle('hidden', G.alive);
   if (!G.alive) $('respawn-s').textContent = Math.max(0, Math.ceil(G.respawnIn));
 }
@@ -504,7 +503,7 @@ function onMatchEnd(msg) {
   const reasons = { gemmes: 'Équipe tenue 15 s avec 10 gemmes', temps: 'Temps écoulé' };
   $('res-reason').textContent = `${reasons[msg.reason] || ''}${msg.winner >= 0 ? ' · ' + titles[msg.winner] : ''}`;
   $('res-score').textContent = `Gemmes : bleu ${msg.gems[0]} – ${msg.gems[1]} rouge · Éliminations : ${msg.kills[0]} – ${msg.kills[1]}`;
-  $('res-you').textContent = `Tes éliminations : ${you.kills} · Morts : ${you.deaths} · Pièces gagnées : +${you.coins}`;
+  $('res-you').textContent = `Gemmes ramassées : ${you.carried} · Éliminations : ${you.kills} · Morts : ${you.deaths} · Pièces gagnées : +${you.coins}`;
   profile.coins += you.coins;
   saveProfile();
   show('result');

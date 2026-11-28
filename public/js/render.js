@@ -3,7 +3,96 @@ import * as THREE from 'three';
 import { ARENA, OBSTACLES, BASES, BRAWLERS, EYE_HEIGHT } from '../shared/config.js';
 
 const TEAM_COLORS = [0x3d8bff, 0xff4d4d];
-const PROJ_COLORS = [0x7fe7ff, 0xffb070];
+
+// ---------- Skins 3D (formes simples construites dans le code) ----------
+function makeSkin(skin, color) {
+  const mats = [];
+  const mat = (c, extra = {}) => { const m = new THREE.MeshStandardMaterial({ color: c, transparent: true, ...extra }); mats.push(m); return m; };
+  const box = (w, h, d, c, x, y, z, extra) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, extra)); m.position.set(x, y, z); return m; };
+  const ball = (r, c, x, y, z, extra) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat(c, extra)); m.position.set(x, y, z); return m; };
+  const cone = (r, h, c, x, y, z, rz = 0) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), mat(c)); m.position.set(x, y, z); m.rotation.z = rz; return m; };
+  const parts = [];
+  const skinTone = 0xffd9b3;
+  if (skin === 'superhero') {
+    parts.push(box(0.8, 1.0, 0.6, color, 0, 0.9, 0));                              // costume
+    parts.push(box(0.84, 0.14, 0.64, 0xd81e1e, 0, 0.5, 0));                        // ceinture
+    parts.push(box(0.8, 1.2, 0.08, 0xc62828, 0, 0.9, -0.38));                      // cape
+    parts.push(ball(0.34, skinTone, 0, 1.7, 0));
+    parts.push(box(0.5, 0.14, 0.08, 0x1b1b3a, 0, 1.72, 0.3));                      // masque
+    parts.push(box(0.14, 0.9, 0.14, 0xffd54a, -0.6, 0.9, 0));                      // bras
+    parts.push(box(0.14, 0.9, 0.14, 0xffd54a, 0.6, 0.9, 0));
+  } else if (skin === 'monster') {
+    parts.push(box(1.0, 1.1, 0.8, color, 0, 0.95, 0));
+    parts.push(ball(0.42, color, 0, 1.85, 0));
+    parts.push(cone(0.12, 0.45, 0xf2f2e6, -0.22, 2.2, 0, 0.2));                    // cornes
+    parts.push(cone(0.12, 0.45, 0xf2f2e6, 0.22, 2.2, 0, -0.2));
+    parts.push(ball(0.08, 0xffe033, -0.15, 1.9, 0.36, { emissive: 0xffe033 }));    // yeux
+    parts.push(ball(0.08, 0xffe033, 0.15, 1.9, 0.36, { emissive: 0xffe033 }));
+    parts.push(box(0.4, 0.1, 0.06, 0x1a1a1a, 0, 1.68, 0.38));                      // bouche
+    parts.push(box(0.22, 0.9, 0.22, color, -0.7, 0.9, 0));
+    parts.push(box(0.22, 0.9, 0.22, color, 0.7, 0.9, 0));
+  } else if (skin === 'mummy') {
+    parts.push(box(0.8, 1.0, 0.6, 0xd9c7a0, 0, 0.9, 0));
+    for (let i = 0; i < 4; i++) parts.push(box(0.84, 0.06, 0.64, 0xf4ecd8, 0, 0.45 + i * 0.25, 0)); // bandes
+    parts.push(ball(0.34, 0xe8dcc0, 0, 1.7, 0));
+    for (let i = 0; i < 3; i++) parts.push(box(0.72, 0.05, 0.6, 0xf4ecd8, 0, 1.6 + i * 0.1, 0));    // bandages de tête
+    parts.push(box(0.1, 0.06, 0.06, 0x222222, -0.12, 1.74, 0.32));                 // yeux
+    parts.push(box(0.1, 0.06, 0.06, 0x222222, 0.12, 1.74, 0.32));
+    parts.push(box(0.16, 0.8, 0.16, 0xe8dcc0, -0.55, 0.9, 0));
+    parts.push(box(0.16, 0.8, 0.16, 0xe8dcc0, 0.55, 0.9, 0));
+  } else if (skin === 'cat') {
+    parts.push(box(0.8, 1.0, 0.6, color, 0, 0.9, 0));
+    parts.push(ball(0.34, color, 0, 1.7, 0));
+    parts.push(cone(0.14, 0.32, color, -0.2, 2.0, 0));                             // oreilles
+    parts.push(cone(0.14, 0.32, color, 0.2, 2.0, 0));
+    parts.push(ball(0.07, 0x2aa84a, -0.12, 1.74, 0.3, { emissive: 0x2aa84a }));    // yeux
+    parts.push(ball(0.07, 0x2aa84a, 0.12, 1.74, 0.3, { emissive: 0x2aa84a }));
+    parts.push(box(0.05, 0.4, 0.05, color, -0.4, 1.2, -0.5));                      // queue
+    parts.push(box(0.14, 0.9, 0.14, color, -0.55, 0.9, 0));
+    parts.push(box(0.14, 0.9, 0.14, color, 0.55, 0.9, 0));
+  } else { // rabbit
+    parts.push(box(0.8, 1.0, 0.6, 0xf7f7fb, 0, 0.9, 0));
+    parts.push(ball(0.34, 0xf7f7fb, 0, 1.7, 0));
+    parts.push(box(0.14, 0.7, 0.1, 0xf7f7fb, -0.14, 2.3, 0));                      // longues oreilles
+    parts.push(box(0.14, 0.7, 0.1, 0xf7f7fb, 0.14, 2.3, 0));
+    parts.push(box(0.06, 0.5, 0.04, 0xffa6c9, -0.14, 2.3, 0.05));                  // intérieur rose
+    parts.push(box(0.06, 0.5, 0.04, 0xffa6c9, 0.14, 2.3, 0.05));
+    parts.push(ball(0.06, 0xff6f9a, 0, 1.66, 0.34, { emissive: 0xff6f9a }));       // nez
+    parts.push(ball(0.06, 0x222222, -0.12, 1.76, 0.3));
+    parts.push(ball(0.06, 0x222222, 0.12, 1.76, 0.3));
+    parts.push(box(0.16, 0.8, 0.16, 0xf7f7fb, -0.55, 0.9, 0));
+    parts.push(box(0.16, 0.8, 0.16, 0xf7f7fb, 0.55, 0.9, 0));
+    parts.push(ball(0.16, 0xf7f7fb, 0, 0.35, -0.35));                              // queue
+  }
+  return { parts, mats };
+}
+
+// ---------- Tirs : une forme par type d'arme ----------
+function makeProjectile(kind, brawlerId, big, r) {
+  const cfg = BRAWLERS[brawlerId] || BRAWLERS.colto;
+  const col = new THREE.Color(cfg.color);
+  const key = kind + brawlerId + (big ? 'B' : '');
+  if (!r.projMatCache[key]) r.projMatCache[key] = new THREE.MeshBasicMaterial({ color: col });
+  const mat = r.projMatCache[key];
+  let mesh;
+  if (kind === 'ball') {
+    mesh = new THREE.Mesh(new THREE.SphereGeometry(big ? 0.28 : 0.18, 12, 10), mat);
+  } else if (kind === 'burst') {
+    mesh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), mat);
+  } else if (kind === 'heavy') {
+    mesh = new THREE.Mesh(new THREE.SphereGeometry(big ? 0.5 : 0.36, 14, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }));
+  } else if (kind === 'laser') {
+    const w = big ? 0.12 : 0.06;
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(w, w, 2.2), mat);
+    mesh.userData.oriented = true;
+  } else { // dart : carotte en trait rapide
+    const g = new THREE.ConeGeometry(0.08, 0.7, 6);
+    g.rotateX(Math.PI / 2);
+    mesh = new THREE.Mesh(g, mat);
+    mesh.userData.oriented = true;
+  }
+  return mesh;
+}
 
 export class Renderer {
   constructor(canvas) {
@@ -25,11 +114,11 @@ export class Renderer {
     this.players = new Map();     // id -> { group, body, ... }
     this.projectiles = new Map(); // id -> mesh
     this.gems = new Map();        // id -> mesh
-    this.projGeo = new THREE.SphereGeometry(0.16, 8, 6);
-    this.gemGeo = new THREE.OctahedronGeometry(0.28);
-    this.projMats = PROJ_COLORS.map((c) => new THREE.MeshBasicMaterial({ color: c }));
-    this.gemMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xaa7700, emissiveIntensity: 0.6 });
+    this.gemGeo = new THREE.OctahedronGeometry(0.4);
+    this.projMatCache = {};
+    this.gemMat = new THREE.MeshStandardMaterial({ color: 0xffe14d, emissive: 0xffa000, emissiveIntensity: 1.0, roughness: 0.2 });
     this.weapon = null;
+    this.localId = null; // mon personnage : masqué en vue à la première personne
     this.time = 0;
 
     this.buildArena();
@@ -115,14 +204,10 @@ export class Renderer {
   createPlayer(p) {
     const group = new THREE.Group();
     const cfg = BRAWLERS[p.brawler] || BRAWLERS.colto;
-    const bodyColor = new THREE.Color(cfg.color);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, transparent: true });
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.6), bodyMat);
-    body.position.y = 0.9;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffd9b3, transparent: true }));
-    head.position.y = 1.7;
+    const { parts, mats } = makeSkin(cfg.skin, cfg.color);
     const gun = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.7), new THREE.MeshStandardMaterial({ color: 0x222222, transparent: true }));
-    gun.position.set(0.25, 1.2, -0.55);
+    gun.position.set(0.35, 1.05, -0.6);
+    mats.push(gun.material);
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.5, 0.7, 24),
       new THREE.MeshBasicMaterial({ color: TEAM_COLORS[p.team], side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
@@ -130,9 +215,9 @@ export class Renderer {
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.04;
     const name = this.makeNameSprite(p.name, TEAM_COLORS[p.team]);
-    group.add(body, head, gun, ring, name);
+    group.add(...parts, gun, ring, name);
     this.scene.add(group);
-    const entry = { group, body, head, gun, ring, name, bodyMat, team: p.team, brawler: p.brawler, targetX: p.x, targetZ: p.z, targetYaw: p.yaw };
+    const entry = { group, mats, gun, ring, name, team: p.team, brawler: p.brawler, targetX: p.x, targetZ: p.z, targetYaw: p.yaw };
     this.players.set(p.id, entry);
     return entry;
   }
@@ -147,7 +232,7 @@ export class Renderer {
       e.targetX = p.x; e.targetZ = p.z; e.targetYaw = p.yaw;
       e.alive = p.alive;
       e.invuln = p.invuln;
-      e.group.visible = p.alive;
+      e.group.visible = p.alive && p.id !== this.localId;
     }
     for (const [id, e] of this.players) {
       if (!seen.has(id)) { this.scene.remove(e.group); this.players.delete(id); }
@@ -158,12 +243,13 @@ export class Renderer {
       pseen.add(pr.id);
       let m = this.projectiles.get(pr.id);
       if (!m) {
-        m = new THREE.Mesh(this.projGeo, this.projMats[pr.team]);
+        m = makeProjectile(pr.kind, pr.b, pr.big, this);
         this.scene.add(m);
         this.projectiles.set(pr.id, m);
         m.position.set(pr.x, pr.y, pr.z);
       }
       m.userData.tx = pr.x; m.userData.ty = pr.y; m.userData.tz = pr.z;
+      m.userData.dir = { x: pr.vx, y: pr.vy, z: pr.vz };
     }
     for (const [id, m] of this.projectiles) {
       if (!pseen.has(id)) { this.scene.remove(m); this.projectiles.delete(id); }
@@ -227,17 +313,22 @@ export class Renderer {
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
       e.group.rotation.y += dy * k;
       const blink = e.invuln ? (Math.sin(this.time * 30) > 0 ? 0.35 : 1) : 1;
-      e.bodyMat.opacity = blink; e.bodyMat.transparent = true;
+      for (const m of e.mats) { m.opacity = blink; m.transparent = true; }
     }
     for (const m of this.projectiles.values()) {
       const ud = m.userData;
       m.position.x += (ud.tx - m.position.x) * 0.6;
       m.position.y += (ud.ty - m.position.y) * 0.6;
       m.position.z += (ud.tz - m.position.z) * 0.6;
+      if (ud.dir && m.userData.oriented) {
+        const d = ud.dir;
+        if (Math.hypot(d.x, d.y, d.z) > 0.01) m.lookAt(m.position.x + d.x, m.position.y + d.y, m.position.z + d.z);
+      }
     }
     for (const m of this.gems.values()) {
-      m.rotation.y += dt * 2;
-      m.position.y = 0.6 + Math.sin(this.time * 3 + m.position.x) * 0.12;
+      m.rotation.y += dt * 2.5;
+      m.position.y = 0.7 + Math.sin(this.time * 3 + m.position.x) * 0.15;
+      m.scale.setScalar(1 + Math.sin(this.time * 4 + m.position.z) * 0.08);
     }
     if (this.weapon) this.weapon.position.z += (-0.55 - this.weapon.position.z) * Math.min(1, dt * 12);
     this.renderer.render(this.scene, this.camera);

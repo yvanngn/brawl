@@ -5,6 +5,7 @@ import {
   ARENA, EYE_HEIGHT, BODY_Y, TICK_RATE, MATCH_TIME, GEM_WIN, GEM_COUNTDOWN,
   GEM_ON_MAP, GEM_LOSS_ON_DEATH, RESPAWN_TIME, TEAM_SIZE, BRAWLERS, BASES,
   OBSTACLES, isBlocked, moveStep, dirFromAngles, hpMul, dmgMul,
+  CHARGE_MAX, CHARGE_HURT, CHARGE_HIT,
 } from '../shared/config.js';
 
 const BOT_NAMES = ['Robo', 'Bito', 'Nexo', 'Pixo', 'Varo', 'Kiko', 'Zeno', 'Lumi', 'Dexo', 'Mako'];
@@ -57,6 +58,7 @@ export class Match {
       x: 0, z: 0, yaw: 0, pitch: 0, hp: maxHp, maxHp, alive: false, respawnAt: 0,
       nextShotAt: 0, specialReadyAt: 0, boostUntil: 0, boostDir: null, charging: false, chargeHit: null,
       invulnUntil: 0, kills: 0, deaths: 0, lastInputAt: now(), botThink: 0, strafe: Math.random() < 0.5 ? 1 : -1,
+      charge: 0, carried: 0,
       dmgMul: dmgMul(level),
     };
     this.players.set(id, p);
@@ -131,7 +133,7 @@ export class Match {
       const pitch = p.pitch + rand(-o.spread, o.spread) / 4;
       const d = dirFromAngles(yaw, pitch);
       this.projectiles.push({
-        id: uid++, owner: p.id, team: p.team,
+        id: uid++, owner: p.id, team: p.team, kind: BRAWLERS[p.brawler].shot, b: p.brawler, big: !!o.big,
         x: p.x + d.x * 0.8, y: EYE_HEIGHT - 0.2, z: p.z + d.z * 0.8,
         vx: d.x * o.speed, vy: d.y * o.speed, vz: d.z * o.speed,
         dmg: o.damage, life: o.range / o.speed, pierce: o.pierce, hit: new Set(),
@@ -140,10 +142,10 @@ export class Match {
   }
 
   special(p) {
+    if (p.charge < CHARGE_MAX) return;
+    p.charge = 0;
     const t = now();
-    if (t < p.specialReadyAt) return;
     const sp = BRAWLERS[p.brawler].special;
-    p.specialReadyAt = t + sp.cooldown;
     if (sp.type === 'dash') {
       p.boostUntil = t + sp.duration;
     } else if (sp.type === 'charge') {
@@ -153,7 +155,7 @@ export class Match {
     } else if (sp.type === 'shot') {
       this.shoot(p, {
         damage: sp.damage * p.dmgMul, speed: sp.projSpeed || BRAWLERS[p.brawler].projSpeed,
-        pellets: sp.pellets, spread: sp.spread, pierce: sp.pierce, range: BRAWLERS[p.brawler].range,
+        pellets: sp.pellets, spread: sp.spread, pierce: sp.pierce, range: BRAWLERS[p.brawler].range, big: true,
       });
     }
     this.events.push({ t: 'special', id: p.id });
@@ -172,7 +174,7 @@ export class Match {
     p.invulnUntil = now() + (initial ? 0 : 1.5);
     p.boostUntil = 0;
     p.charging = false;
-    p.yaw = p.team === 0 ? -Math.PI / 2 : Math.PI / 2;
+    p.yaw = p.team === 0 ? Math.PI : 0; // chaque équipe regarde vers le camp adverse
     p.pitch = 0;
     p.lastInputAt = now();
   }
@@ -181,6 +183,9 @@ export class Match {
     const t = now();
     if (!target.alive || t < target.invulnUntil || this.over) return;
     target.hp -= dmg;
+    target.charge = Math.min(CHARGE_MAX, target.charge + CHARGE_HURT);
+    const owner = this.players.get(ownerId);
+    if (owner && owner.team !== target.team) owner.charge = Math.min(CHARGE_MAX, owner.charge + CHARGE_HIT);
     this.events.push({ t: 'hit', to: target.id, from: ownerId, dmg: Math.round(dmg) });
     if (target.hp <= 0) this.kill(target, this.players.get(ownerId));
   }
@@ -279,6 +284,7 @@ export class Match {
         const g = this.gems[i];
         if (Math.hypot(g.x - p.x, g.z - p.z) < 1.4) {
           this.gems.splice(i, 1);
+          p.carried++;
           if (this.teamGems[p.team] < GEM_WIN) this.teamGems[p.team]++;
         }
       }
@@ -336,7 +342,7 @@ export class Match {
       if (d <= cfg.range && t >= b.nextShotAt) {
         this.fire(b);
       }
-      if (t >= b.specialReadyAt && d < cfg.range * 0.8 && Math.random() < 0.05) {
+      if (b.charge >= CHARGE_MAX && d < cfg.range * 0.8 && Math.random() < 0.2) {
         const sp = cfg.special;
         if (sp.type === 'dash' || sp.type === 'charge') {
           b.boostDir = { x: ux, z: uz };
@@ -353,7 +359,7 @@ export class Match {
         const d = Math.hypot(g.x - b.x, g.z - b.z);
         if (d < gd) { gd = d; goal = g; }
       }
-      if (gd > 12) goal = { x: BASES[b.team].x * 0.4, z: 0 };
+      if (gd > 12) goal = { x: 0, z: BASES[b.team].z * 0.4 };
       const dx = goal.x - b.x, dz = goal.z - b.z;
       const d = Math.hypot(dx, dz);
       if (d > 0.5) { mx = dx / d; mz = dz / d; }
@@ -387,12 +393,15 @@ export class Match {
         x: +p.x.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3), pitch: +p.pitch.toFixed(3),
         hp: Math.max(0, Math.round(p.hp)), maxHp: p.maxHp, alive: p.alive,
         respawnIn: p.alive ? 0 : Math.max(0, +(p.respawnAt - t).toFixed(1)),
-        specialIn: Math.max(0, +(p.specialReadyAt - t).toFixed(1)),
+        charge: Math.round(p.charge), carried: p.carried,
         boost: t < p.boostUntil,
         kills: p.kills, deaths: p.deaths, invuln: t < p.invulnUntil,
       });
     }
-    const projectiles = this.projectiles.map((pr) => ({ id: pr.id, x: +pr.x.toFixed(2), y: +pr.y.toFixed(2), z: +pr.z.toFixed(2), team: pr.team }));
+    const projectiles = this.projectiles.map((pr) => ({
+      id: pr.id, x: +pr.x.toFixed(2), y: +pr.y.toFixed(2), z: +pr.z.toFixed(2),
+      vx: +pr.vx.toFixed(1), vy: +pr.vy.toFixed(1), vz: +pr.vz.toFixed(1), team: pr.team, kind: pr.kind, b: pr.b, big: pr.big,
+    }));
     const gems = this.gems.map((g) => ({ id: g.id, x: +g.x.toFixed(2), z: +g.z.toFixed(2) }));
     const teams = [0, 1].map((tm) => ({
       gems: this.teamGems[tm],
@@ -416,7 +425,7 @@ export class Match {
       if (p.isBot || !p.send) continue;
       const won = winner === p.team;
       const coins = 30 + 8 * p.kills + (won ? 80 : 0);
-      p.send({ t: 'matchEnd', ...summary, you: { team: p.team, kills: p.kills, deaths: p.deaths, won, coins } });
+      p.send({ t: 'matchEnd', ...summary, you: { team: p.team, kills: p.kills, deaths: p.deaths, carried: p.carried, won, coins } });
     }
     setTimeout(() => this.onEnd(this), 8000);
   }

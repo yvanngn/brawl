@@ -127,9 +127,11 @@
     <div id="hitmarker"></div>
     <div id="damage-flash"></div>
     <div id="respawn" class="hidden">Réapparition dans <span id="respawn-s">3</span> s</div>
-    <div id="click-play" class="hidden">Clique pour reprendre la souris</div>
 
     <div id="hud-bottom">
+      <div class="gembox">
+        <span class="gem-ico"></span><span class="gem-lbl">Gemmes</span><span id="my-gems" class="gem-count">0</span>
+      </div>
       <div class="hpbox">
         <span id="hp-name"></span>
         <div class="hp"><div id="hp-fill"></div></div>
@@ -139,6 +141,7 @@
         <button id="btn-special" class="hudbtn special">
           <span class="lbl">SPÉCIAL</span>
           <span id="sp-name" class="sub-lbl"></span>
+          <span id="sp-pct" class="sub-lbl"></span>
           <div id="sp-fill" class="sp-fill"></div>
         </button>
         <button id="btn-attack" class="hudbtn attack"><span class="lbl">ATTAQUE</span></button>
