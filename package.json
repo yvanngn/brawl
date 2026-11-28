@@ -1,0 +1,19 @@
+{
+  "name": "brawl-fps",
+  "version": "1.0.0",
+  "description": "Brawl FPS 3D multijoueur (Razzia de gemmes) dans le navigateur",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.169.0",
+    "ws": "^8.23.1"
+  }
+}

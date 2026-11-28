@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Brawl FPS – Razzia de gemmes</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- ===== MENU PRINCIPAL ===== -->
+  <section id="menu" class="screen active">
+    <div class="panel">
+      <h1>BRAWL <span>FPS</span></h1>
+      <p class="sub">Mode : <strong>Razzia de gemmes</strong> · 3 contre 3</p>
+
+      <label class="field">Pseudo
+        <input id="name" maxlength="14" placeholder="Ton pseudo">
+      </label>
+
+      <div class="row between">
+        <span id="coins" class="coins">0 pièces</span>
+        <button id="btn-collection" class="ghost">Mes personnages</button>
+      </div>
+
+      <div class="field">
+        <span>Personnage</span>
+        <div id="chips" class="chips"></div>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="bots-ok" checked>
+        Compléter avec des bots si pas assez de joueurs (après 20 s)
+      </label>
+
+      <div class="menu-buttons">
+        <button id="btn-queue" class="primary big">Chercher une partie multi</button>
+        <button id="btn-bots" class="secondary big">Jouer contre des bots</button>
+      </div>
+
+      <details class="help">
+        <summary>Commandes</summary>
+        <p>ZQSD / WASD : se déplacer · Souris : viser · Clic gauche / Espace : attaque (maintenir) · Clic droit / E : spécial · Échap : libérer la souris</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== RECHERCHE ===== -->
+  <section id="queue" class="screen">
+    <div class="panel small">
+      <h2>Recherche d'une partie…</h2>
+      <p id="queue-text">En attente de joueurs</p>
+      <div class="spinner"></div>
+      <button id="btn-cancel" class="ghost">Annuler</button>
+    </div>
+  </section>
+
+  <!-- ===== COLLECTION ===== -->
+  <section id="collection" class="screen">
+    <div class="panel wide">
+      <div class="row between">
+        <h2>Mes personnages</h2>
+        <span id="coins2" class="coins">0 pièces</span>
+      </div>
+      <p class="sub">Améliore tes personnages avec les pièces gagnées en match (+ HP et dégâts de 5 % par niveau, max 10).</p>
+      <div id="cards" class="cards"></div>
+      <div class="row end">
+        <button id="btn-back" class="ghost">Retour</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== JEU ===== -->
+  <section id="game" class="screen">
+    <div id="hud-top">
+      <div class="team team-a">
+        <span class="team-name">Bleu</span>
+        <div class="gem-bar"><div id="gems-a" class="gem-fill"></div></div>
+        <span id="gems-a-txt">0/10</span>
+        <span id="cd-a" class="cd"></span>
+      </div>
+      <div id="timer">2:30</div>
+      <div class="team team-b">
+        <span id="cd-b" class="cd"></span>
+        <span id="gems-b-txt">0/10</span>
+        <div class="gem-bar"><div id="gems-b" class="gem-fill"></div></div>
+        <span class="team-name">Rouge</span>
+      </div>
+    </div>
+
+    <div id="killfeed"></div>
+    <div id="crosshair"></div>
+    <div id="hitmarker"></div>
+    <div id="damage-flash"></div>
+    <div id="respawn" class="hidden">Réapparition dans <span id="respawn-s">3</span> s</div>
+    <div id="click-play" class="hidden">Clique pour reprendre la souris</div>
+
+    <div id="hud-bottom">
+      <div class="hpbox">
+        <span id="hp-name"></span>
+        <div class="hp"><div id="hp-fill"></div></div>
+        <span id="hp-txt">0 / 0</span>
+      </div>
+      <div class="buttons">
+        <button id="btn-special" class="hudbtn special">
+          <span class="lbl">SPÉCIAL</span>
+          <span id="sp-name" class="sub-lbl"></span>
+          <div id="sp-fill" class="sp-fill"></div>
+        </button>
+        <button id="btn-attack" class="hudbtn attack"><span class="lbl">ATTAQUE</span></button>
+      </div>
+    </div>
+    <div id="controls-hint">ZQSD/WASD · Souris viser · Clic gauche/Espace attaque · Clic droit/E spécial</div>
+  </section>
+
+  <!-- ===== RÉSULTAT ===== -->
+  <section id="result" class="screen">
+    <div class="panel small">
+      <h2 id="res-title">Victoire !</h2>
+      <p id="res-reason" class="sub"></p>
+      <p id="res-score"></p>
+      <p id="res-you"></p>
+      <button id="btn-menu" class="primary">Retour au menu</button>
+      <p class="sub">Retour automatique dans <span id="res-s">8</span> s</p>
+    </div>
+  </section>
+
+  <div id="toast" class="hidden"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
