@@ -1,0 +1,53 @@
+# Brawl : à chaque push sur main, le jeu est copié sur le VPS (zedtk.com/brawl/) et le serveur de jeu redémarre.
+# Secrets dans le dépôt yvanngn/brawl : VPS_HOST, VPS_SSH_KEY.
+name: Déploiement Brawl (zedtk.com/brawl)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Vérifie le serveur et les dépendances
+        run: |
+          npm ci --no-audit --no-fund
+          node --check server/index.js
+          node --check server/match.js
+      - name: Préparation de la clé SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          [ -n "$HOST" ] || { echo "::error::Secret VPS_HOST vide ou absent"; exit 1; }
+          [ -n "$KEY" ] || { echo "::error::Secret VPS_SSH_KEY vide ou absent"; exit 1; }
+          install -m 600 /dev/null ~/deploy_key && printf '%s\n' "$KEY" | tr -d '\r' > ~/deploy_key
+          ssh-keygen -y -f ~/deploy_key > /dev/null || { echo "::error::VPS_SSH_KEY n'est pas une clé privée valide"; exit 1; }
+          mkdir -p ~/.ssh && ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/deploy_key -o BatchMode=yes deploy@"$HOST" true || { echo "::error::Connexion SSH refusée"; exit 1; }
+      - name: Copie du jeu (site statique)
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          SSH="ssh -i ~/deploy_key -o BatchMode=yes"
+          # public/ = page, css, js, favicon ; shared/ = règles communes (chemin ../shared depuis js/)
+          rsync -az --delete -e "$SSH" public/ deploy@"$HOST":/var/www/zedtk/brawl/
+          rsync -az --delete -e "$SSH" shared/ deploy@"$HOST":/var/www/zedtk/brawl/shared/
+          # three (bibliothèque 3D) : seul le module utilisé par le jeu
+          mkdir -p /tmp/three && cp node_modules/three/build/three.module.js /tmp/three/
+          rsync -az --delete -e "$SSH" /tmp/three/ deploy@"$HOST":/var/www/zedtk/brawl/three/
+      - name: Serveur de jeu (WebSocket)
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          SSH="ssh -i ~/deploy_key -o BatchMode=yes"
+          if ! ssh -i ~/deploy_key deploy@"$HOST" test -d /srv/brawl-server; then
+            echo "::error::Serveur pas installé sur le VPS : lancer deploy/setup-brawl.sh"; exit 1
+          fi
+          rsync -az --delete --exclude node_modules -e "$SSH" server shared package.json package-lock.json deploy@"$HOST":/srv/brawl-server/
+          ssh -i ~/deploy_key deploy@"$HOST" "cd /srv/brawl-server && npm ci --omit=dev --no-audit --no-fund && sudo /usr/bin/systemctl restart brawl && sleep 2 && systemctl is-active brawl"
