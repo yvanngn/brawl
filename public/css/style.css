@@ -101,3 +101,6 @@ button.big { width: 100%; padding: 15px; font-size: 16px; margin-top: 10px; }
 #res-title { font-size: 34px; }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.85); padding: 10px 16px; border-radius: 10px; z-index: 20; }
 .hidden { display: none !important; }
+
+/* écrans de menu : boutons de mode */
+.menu-buttons button.big small { font-weight: 400; opacity: .85; font-size: 13px; }

@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Brawl FPS – Razzia de gemmes</title>
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/favicon.png">
   <link rel="stylesheet" href="/css/style.css">
   <script type="importmap">
     { "imports": { "three": "/three/three.module.js" } }
@@ -12,40 +14,68 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <!-- ===== MENU PRINCIPAL ===== -->
-  <section id="menu" class="screen active">
+  <!-- ===== TITRE ===== -->
+  <section id="title" class="screen active">
     <div class="panel">
       <h1>BRAWL <span>FPS</span></h1>
-      <p class="sub">Mode : <strong>Razzia de gemmes</strong> · 3 contre 3</p>
+      <p class="sub">Razzia de gemmes · 3 contre 3</p>
 
       <label class="field">Pseudo
         <input id="name" maxlength="14" placeholder="Ton pseudo">
       </label>
 
-      <div class="row between">
-        <span id="coins" class="coins">0 pièces</span>
-        <button id="btn-collection" class="ghost">Mes personnages</button>
-      </div>
-
-      <div class="field">
-        <span>Personnage</span>
-        <div id="chips" class="chips"></div>
-      </div>
-
-      <label class="check">
-        <input type="checkbox" id="bots-ok" checked>
-        Compléter avec des bots si pas assez de joueurs (après 20 s)
-      </label>
-
       <div class="menu-buttons">
-        <button id="btn-queue" class="primary big">Chercher une partie multi</button>
-        <button id="btn-bots" class="secondary big">Jouer contre des bots</button>
+        <button id="btn-play" class="primary big">Jouer</button>
       </div>
 
       <details class="help">
         <summary>Commandes</summary>
         <p>ZQSD / WASD : se déplacer · Souris : viser · Clic gauche / Espace : attaque (maintenir) · Clic droit / E : spécial · Échap : libérer la souris</p>
       </details>
+    </div>
+  </section>
+
+  <!-- ===== CHOIX DU MODE ===== -->
+  <section id="modes" class="screen">
+    <div class="panel">
+      <h2>Choisis ton mode</h2>
+      <div class="menu-buttons">
+        <button id="btn-mode-multi" class="secondary big">Multijoueur<br><small>Razzia de gemmes · 3 contre 3 en ligne</small></button>
+        <button id="btn-mode-bots" class="secondary big">Contre des bots<br><small>1 contre 5 bots, pour s'entraîner</small></button>
+      </div>
+      <div class="row end">
+        <button id="btn-modes-back" class="ghost">Retour</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CHOIX DU PERSONNAGE ===== -->
+  <section id="characters" class="screen">
+    <div class="panel">
+      <div class="row between">
+        <h2 id="chars-title">Ton personnage</h2>
+        <span id="coins" class="coins">0 pièces</span>
+      </div>
+      <p id="chars-mode" class="sub"></p>
+
+      <div class="field">
+        <span>Personnage</span>
+        <div id="chips" class="chips"></div>
+      </div>
+
+      <button id="btn-collection" class="ghost">Mes personnages</button>
+
+      <label id="bots-field" class="check">
+        <input type="checkbox" id="bots-ok" checked>
+        Compléter avec des bots si pas assez de joueurs (après 20 s)
+      </label>
+
+      <div class="menu-buttons">
+        <button id="btn-launch" class="primary big">Lancer</button>
+      </div>
+      <div class="row end">
+        <button id="btn-chars-back" class="ghost">Retour</button>
+      </div>
     </div>
   </section>
 

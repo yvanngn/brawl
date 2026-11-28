@@ -36,12 +36,24 @@ function toast(msg, ms = 2600) {
   toast.timer = setTimeout(() => t.classList.add('hidden'), ms);
 }
 
-// ---------- Menu ----------
+// ---------- Menu : titre → mode → personnage → lancement ----------
+let mode = 'multi'; // 'multi' (file en ligne) ou 'bots' (1 contre 5 bots)
+
+function goTitle() {
+  $('name').value = profile.name || '';
+  show('title');
+}
+function goModes() { show('modes'); }
+
 function renderMenu() {
   $('coins').textContent = `${profile.coins} pièces`;
   $('coins2').textContent = `${profile.coins} pièces`;
   $('name').value = profile.name || '';
   $('bots-ok').checked = profile.botsOk;
+  const multi = mode === 'multi';
+  $('chars-mode').textContent = multi ? 'Mode : Multijoueur, Razzia de gemmes 3 contre 3' : 'Mode : contre des bots (1 contre 5)';
+  $('bots-field').classList.toggle('hidden', !multi);
+  $('btn-launch').textContent = multi ? 'Chercher une partie' : 'Lancer le match';
   const chips = $('chips');
   chips.innerHTML = '';
   for (const id of BRAWLER_IDS) {
@@ -132,7 +144,7 @@ $('cards').addEventListener('click', (e) => {
 });
 
 $('btn-collection').onclick = () => { renderCollection(); show('collection'); };
-$('btn-back').onclick = () => { renderMenu(); show('menu'); };
+$('btn-back').onclick = () => { renderMenu(); show('characters'); };
 $('name').onchange = () => { profile.name = $('name').value.trim().slice(0, 14); saveProfile(); };
 $('bots-ok').onchange = () => { profile.botsOk = $('bots-ok').checked; saveProfile(); };
 
@@ -153,7 +165,7 @@ function connect() {
         inMatch = false;
         leaveGame();
         toast('Connexion perdue avec le serveur');
-        renderMenu(); show('menu');
+        goTitle();
       }
     };
     sock.onmessage = (ev) => {
@@ -180,9 +192,13 @@ async function startSearch(withBots) {
   }
 }
 
-$('btn-queue').onclick = () => startSearch(false);
-$('btn-bots').onclick = () => startSearch(true);
-$('btn-cancel').onclick = () => { send({ t: 'cancel' }); renderMenu(); show('menu'); };
+$('btn-play').onclick = () => { profile.name = ($('name').value || '').trim().slice(0, 14); saveProfile(); goModes(); };
+$('btn-mode-multi').onclick = () => { mode = 'multi'; renderMenu(); show('characters'); };
+$('btn-mode-bots').onclick = () => { mode = 'bots'; renderMenu(); show('characters'); };
+$('btn-modes-back').onclick = () => goTitle();
+$('btn-chars-back').onclick = () => goModes();
+$('btn-launch').onclick = () => startSearch(mode === 'bots');
+$('btn-cancel').onclick = () => { send({ t: 'cancel' }); renderMenu(); show('characters'); };
 
 function onMessage(msg) {
   switch (msg.t) {
@@ -449,10 +465,9 @@ function onMatchEnd(msg) {
 
 function goMenu() {
   clearInterval(onMatchEnd.iv);
-  renderMenu();
-  show('menu');
+  goTitle();
 }
 $('btn-menu').onclick = goMenu;
 
 renderMenu();
-show('menu');
+goTitle();
