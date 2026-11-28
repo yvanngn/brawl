@@ -1,6 +1,6 @@
 // Rendu 3D (Three.js) : arène, personnages, projectiles, gemmes et vue FPS.
 import * as THREE from 'three';
-import { ARENA, OBSTACLES, BASES, BRAWLERS, EYE_HEIGHT } from '/shared/config.js';
+import { ARENA, OBSTACLES, BASES, BRAWLERS, EYE_HEIGHT } from '../shared/config.js';
 
 const TEAM_COLORS = [0x3d8bff, 0xff4d4d];
 const PROJ_COLORS = [0x7fe7ff, 0xffb070];

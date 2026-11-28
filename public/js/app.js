@@ -2,7 +2,7 @@
 import { Renderer } from './render.js';
 import {
   BRAWLERS, BRAWLER_IDS, MAX_LEVEL, MATCH_TIME, GEM_WIN, moveStep, upgradeCost, hpMul, dmgMul, dirFromAngles,
-} from '/shared/config.js';
+} from '../shared/config.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -156,7 +156,8 @@ function connect() {
   return new Promise((resolve, reject) => {
     if (ws && ws.readyState === 1) return resolve(ws);
     const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
-    const sock = new WebSocket(proto + location.host);
+    // chemin relatif au dossier de la page : fonctionne à la racine (localhost) comme sous /brawl/
+    const sock = new WebSocket(proto + location.host + location.pathname.replace(/[^/]*$/, '') + 'ws');
     sock.onopen = () => { ws = sock; resolve(sock); };
     sock.onerror = () => reject(new Error('connexion impossible'));
     sock.onclose = () => {
