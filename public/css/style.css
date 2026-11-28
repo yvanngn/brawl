@@ -104,3 +104,32 @@ button.big { width: 100%; padding: 15px; font-size: 16px; margin-top: 10px; }
 
 /* écrans de menu : boutons de mode */
 .menu-buttons button.big small { font-weight: 400; opacity: .85; font-size: 13px; }
+
+/* ===== Tactile : joystick à gauche, boutons à droite ; clavier/souris inchangés ===== */
+.touch-only { display: none; }
+body.touch .touch-only { display: block; }
+body.touch .desktop-only { display: none !important; }
+#game { touch-action: none; }
+body.touch #game #hud-bottom { left: 0; right: 0; bottom: 0; padding: 10px 14px 14px; }
+body.touch .hpbox { width: 200px; }
+body.touch .hudbtn.attack { width: 120px; height: 120px; }
+body.touch .hudbtn.special { width: 96px; height: 96px; }
+body.touch #hud-top { top: 6px; transform: translateX(-50%) scale(.85); transform-origin: top center; }
+body.touch #killfeed { top: 70px; }
+
+#joy { display: none; position: fixed; left: 10px; bottom: 10px; width: 180px; height: 180px; z-index: 30; touch-action: none; }
+body.touch.in-game #joy { display: block; }
+#joy-base { position: absolute; inset: 0; border-radius: 50%; background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center; }
+#joy-base.on { background: rgba(255,255,255,.22); }
+#joy-knob { width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #bcd6ff); box-shadow: 0 4px 12px rgba(0,0,0,.4); transition: transform .03s linear; }
+
+/* Mode paysage obligatoire sur téléphone */
+#rotate { display: none; position: fixed; inset: 0; z-index: 100; background: #13233a; color: #ffd54a; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; text-align: center; padding: 20px; }
+@media (orientation: portrait) and (max-width: 900px) {
+  body.touch #rotate { display: flex; }
+  body.touch .screen.active { visibility: hidden; }
+}
+/* crosshair inutile sur tactile (on regarde en glissant) */
+body.touch #crosshair, body.touch #hitmarker { display: none; }
+/* sur tactile, la barre de vie se place à droite du joystick */
+body.touch #hud-bottom .hpbox { margin-left: 196px; }

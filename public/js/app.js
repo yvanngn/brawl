@@ -5,6 +5,9 @@ import {
 } from '../shared/config.js';
 
 const $ = (id) => document.getElementById(id);
+// Téléphone / tablette : écran tactile sans souris (on désactive la capture de souris)
+const TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+document.body.classList.toggle('touch', TOUCH);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const now = () => performance.now() / 1000;
 
@@ -230,7 +233,7 @@ let renderer = null;
 let myId = null;
 const G = {
   active: false, spawned: false, lx: 0, lz: 0, yaw: 0, pitch: 0,
-  keys: new Set(), firing: false, nextShot: 0, lastSend: 0,
+  keys: new Set(), joy: { x: 0, y: 0, active: false }, look: null, firing: false, nextShot: 0, lastSend: 0,
   boostUntil: 0, boostDir: null, boostMul: 1,
   brawler: 'colto', alive: false, hp: 1, maxHp: 1, respawnIn: 0, specialReadyAt: 0, specialDur: 0,
   specialCd: 1, hit: 0,
@@ -242,6 +245,7 @@ function startMatch() {
   renderer.reset();
   G.spawned = false;
   G.active = true;
+  document.body.classList.add('in-game');
   G.brawler = profile.selected;
   renderer.setWeaponColor(G.brawler);
   const cfg = BRAWLERS[G.brawler];
@@ -251,7 +255,7 @@ function startMatch() {
   $('game').classList.add('active');
   show('game');
   $('game').classList.add('active');
-  $('click-play').classList.remove('hidden');
+  if (!TOUCH) $('click-play').classList.remove('hidden');
   $('result').classList.remove('active');
   $('killfeed').innerHTML = '';
   requestLastFrame = performance.now();
@@ -327,7 +331,7 @@ document.addEventListener('keyup', (e) => {
   G.keys.delete(e.code);
 });
 document.addEventListener('mousedown', (e) => {
-  if (!G.active) return;
+  if (!G.active || TOUCH) return;
   if (e.target.closest && e.target.closest('.hudbtn')) return;
   if (e.button === 0) {
     if (document.pointerLockElement !== $('scene')) requestLock();
@@ -361,6 +365,48 @@ function bindHold(btn, onDown, onUp) {
 }
 bindHold($('btn-attack'), () => { G.firing = true; }, () => { G.firing = false; });
 bindHold($('btn-special'), () => triggerSpecial());
+
+// Joystick de déplacement (bas à gauche), comme Brawl Stars
+(() => {
+  const joy = $('joy'), base = $('joy-base'), knob = $('joy-knob');
+  let id = null;
+  const R = 55; // rayon utile en px
+  const setKnob = (dx, dy) => { knob.style.transform = `translate(${dx}px, ${dy}px)`; };
+  const end = () => { id = null; G.joy.active = false; G.joy.x = G.joy.y = 0; setKnob(0, 0); base.classList.remove('on'); };
+  joy.addEventListener('pointerdown', (e) => {
+    if (id !== null) return;
+    id = e.pointerId; joy.setPointerCapture(id); base.classList.add('on');
+    e.preventDefault();
+  });
+  joy.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    const r = base.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy) || 1, k = Math.min(1, R / d);
+    dx *= k; dy *= k;
+    setKnob(dx, dy);
+    G.joy.x = dx / R; G.joy.y = dy / R; G.joy.active = true;
+  });
+  const up = (e) => { if (e.pointerId === id) end(); };
+  joy.addEventListener('pointerup', up);
+  joy.addEventListener('pointercancel', up);
+})();
+
+// Regard tactile : glisser le doigt sur l'écran (hors boutons et joystick) tourne la caméra
+document.addEventListener('pointerdown', (e) => {
+  if (!G.active || !TOUCH || e.pointerType === 'mouse') return;
+  if (e.target.closest && e.target.closest('.hudbtn, #joy')) return;
+  G.look = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!G.look || e.pointerId !== G.look.id) return;
+  G.yaw -= (e.clientX - G.look.x) * 0.006;
+  G.pitch = clamp(G.pitch - (e.clientY - G.look.y) * 0.006, -1.3, 1.3);
+  G.look.x = e.clientX; G.look.y = e.clientY;
+});
+const endLook = (e) => { if (G.look && e.pointerId === G.look.id) G.look = null; };
+document.addEventListener('pointerup', endLook);
+document.addEventListener('pointercancel', endLook);
 
 function triggerSpecial() {
   if (!G.active || !G.alive) return;
@@ -397,6 +443,13 @@ function frame(ts) {
     if (G.keys.has('KeyA') || G.keys.has('ArrowLeft')) { mx -= rx; mz -= rz; }
     const len = Math.hypot(mx, mz);
     if (len > 0) { mx /= len; mz /= len; }
+    if (G.joy.active) {
+      // joystick : y vers le haut = avancer, x = droite
+      const jx = G.joy.x, jy = -G.joy.y;
+      mx += fx * jy + rx * jx; mz += fz * jy + rz * jx;
+      const m = Math.hypot(mx, mz);
+      if (m > 1) { mx /= m; mz /= m; }
+    }
     let speed = BRAWLERS[G.brawler].speed;
     if (t < G.boostUntil && G.boostDir) {
       mx = G.boostDir.x; mz = G.boostDir.z;
@@ -433,6 +486,7 @@ requestAnimationFrame(frame);
 
 function leaveGame() {
   G.active = false;
+  document.body.classList.remove('in-game');
   G.firing = false;
   G.keys.clear();
   if (document.pointerLockElement) document.exitPointerLock();

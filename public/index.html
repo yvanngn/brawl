@@ -144,7 +144,7 @@
         <button id="btn-attack" class="hudbtn attack"><span class="lbl">ATTAQUE</span></button>
       </div>
     </div>
-    <div id="controls-hint">ZQSD/WASD · Souris viser · Clic gauche/Espace attaque · Clic droit/E spécial</div>
+    <div id="controls-hint" class="desktop-only">ZQSD/WASD · Souris viser · Clic gauche/Espace attaque · Clic droit/E spécial</div>
   </section>
 
   <!-- ===== RÉSULTAT ===== -->
@@ -158,6 +158,12 @@
       <p class="sub">Retour automatique dans <span id="res-s">8</span> s</p>
     </div>
   </section>
+
+  <!-- Commandes tactiles (affichées seulement sur téléphone/tablette) -->
+  <div id="joy">
+    <div id="joy-base"><div id="joy-knob"></div></div>
+  </div>
+  <div id="rotate" class="touch-only">Tourne ton téléphone en mode paysage</div>
 
   <div id="toast" class="hidden"></div>
 
